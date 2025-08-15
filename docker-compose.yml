@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  ollama:
+    # Use docker GPU runtime
+    runtime: nvidia
+    # Uncomment below for GPU support
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities:
+                - gpu
+    volumes:
+      - ./ollama:/root/.ollama
+    # Uncomment below to expose Ollama API outside the container stack
+    ports:
+      - 11434:11434
+    container_name: ollama
+    pull_policy: always
+    tty: true
+    restart: unless-stopped
+    image: ollama/ollama:latest
+    environment:
+      - 'OLLAMA_KEEP_ALIVE=10m'
+#      - 'OLLAMA_NUM_PARALLEL=1'
+#      - 'OLLAMA_MAX_LOADED_MODELS=1'
+#      - 'OLLAMA_FLASH_ATTENTION=1'
+
+  open-webui:
+#    build:
+#      context: .
+#      args:
+#        OLLAMA_BASE_URL: '/ollama'
+#      dockerfile: Dockerfile
+    image: ghcr.io/open-webui/open-webui:main
+    pull_policy: always
+    container_name: open-webui
+    volumes:
+      - ./open-webui:/app/backend/data
+    depends_on:
+      - ollama
+    ports:
+      - 3000:8080
+    environment:
+      - 'OLLAMA_BASE_URL=http://ollama:11434'
+      - 'WEBUI_SECRET_KEY='
+      - 'ENABLE_WEBSOCKET_SUPPORT=false'
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    restart: unless-stopped
+
+#volumes:
+#  ollama: {}
+#  ollama-webui: {}
+
